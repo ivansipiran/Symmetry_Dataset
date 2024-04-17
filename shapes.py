@@ -219,11 +219,11 @@ def cylinder(R = 1.0, N = 80, conic=False):
 
     shape = BenchmarkShape(points,[])
     
-    shape.add_symmetry(SymmetryAxis(point=np.array([0.0,0.0,0.0]), normal=np.array([0.0,0.0,1.0]), angle=np.inf))
-
     if not conic:
         shape.add_symmetry(SymmetryPlane(point=np.array([0.0,0.0,0.0]), normal=np.array([0.0,0.0,1.0])))
-
+        shape.add_symmetry(SymmetryAxis(point=np.array([0.0,0.0,0.0]), normal=np.array([0.0,0.0,1.0]), angle=np.inf))
+    else:
+        shape.add_symmetry(SymmetryAxis(point=np.array([0.0,0.0,0.0]), normal=np.array([0.0,0.0,1.0]), angle=np.pi/2))
 
     return shape
 
