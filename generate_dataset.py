@@ -1,6 +1,9 @@
+#!/usr/bin/env python3
 import numpy as np
 import os
 import argparse
+
+from pathlib import Path
 from tqdm import tqdm
 from shapes import *
 from transformations import *
@@ -8,7 +11,8 @@ from transformations import *
 
 if __name__=='__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('--output_path', type=str, default='', help='Path to store the dataset')
+    parser.add_argument('--output_path', type=str, default='/tmp/symmetries-dataset', help='Path to store the dataset')
+    parser.add_argument('--output_fmt',  type=str, default='xz', help='The format in which the shapes will be saved. Valid formats: txt (uncompressed), npz, gz, xz (best)')
     parser.add_argument('--N', type=int, default=100, help='Number of shapes in the dataset')
     parser.add_argument('--seed', type=int, default=13, help='Random seed for the generation')
     parser.add_argument('--conic_prob', type=float, default=0., help='Probability of occurrence of conic shapes')
@@ -16,8 +20,12 @@ if __name__=='__main__':
     parser.add_argument('--translation_prob', type=float, default=0.8, help='Probability of occurrence of translation')
     parser.add_argument('--partiality_prob',type=float, default=0.0 , help='Probability of occurrence of partiality')
     parser.add_argument('--partiality_rate',type=float, default=0.0 , help='Ratio of partiality to apply')
+    parser.add_argument('--generate_gt_dir', action='store_true', default=False, help='generate separate _gt directory with ground truth information')
 
     opt = parser.parse_args()
+
+    if opt.output_fmt not in ['txt', 'npz', 'gz', 'xz']:
+        raise Exception("Invalid output format. Valid formats: txt (uncompressed), npz, gz, xz (best)")
 
     np.random.seed(opt.seed) #Initialize the random seed
 
@@ -141,20 +149,30 @@ if __name__=='__main__':
 
                     #Remove points
                     shape1.points = np.delete(shape1.points, index, axis=0)
-                
-            shape1.save_benchmark_shape(opt.output_path, 'points'+str(ind_tr[i]))
+
+            out_path = Path(opt.output_path)
+            out_path.mkdir(exist_ok=True)
+            cls_path = out_path / shape
+            cls_path.mkdir(exist_ok=True)
+
+            shape1.save_benchmark_shape(cls_path, str(ind_tr[i]).zfill(6) + '-' + tr + '-', file_fmt=opt.output_fmt, number_fmt='%.5f')
             
             if len(shape1.symmetry_list) > max_symmetries:
                 max_symmetries = len(shape1.symmetry_list)
 
-        #Save the groundtruth for transformations    
-        save_path = os.path.join(opt.output_path,tr +'.txt')
-        np.savetxt(save_path, ind_tr, fmt='%d')
+        if opt.generate_gt_dir:
+            #Save the groundtruth for transformations    
+            gt_path = out_path / '_gt'
+            gt_path.mkdir(exist_ok=True)
+
+            save_path = gt_path / (tr +'.txt')
+            np.savetxt(save_path, ind_tr, fmt='%d')
     
-    #Save the groundtruth for type of shape
-    for k,v in type_shape.items():
-        save_path=os.path.join(opt.output_path,k+'.txt')
-        np.savetxt(save_path, np.asarray(v),fmt='%d')
+    if opt.generate_gt_dir:
+        #Save the groundtruth for type of shape
+        for k,v in type_shape.items():
+            save_path=os.path.join(gt_path, k + '.txt')
+            np.savetxt(save_path, np.asarray(v),fmt='%d')
     
     print(f'Max. number of symmetries: {max_symmetries}')
 

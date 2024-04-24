@@ -66,13 +66,29 @@ class BenchmarkShape:
         self.points = self.points[indicesKept,:] 
     
     #Saves the point cloud and the symmetries
-    def save_benchmark_shape(self, output_path, prefix):
+    def save_benchmark_shape(self, output_path, prefix, file_fmt='npz', number_fmt='%.18e'):
         #pc_path = os.path.join(output_path, prefix + '.txt')
         #np.savetxt(pc_path, self.points, fmt='%3.6f')
-        pc_path = os.path.join(output_path, prefix + '.npz')
-        np.savez_compressed(pc_path, points=self.points)
+        pc_path = os.path.join(output_path, prefix[:-1] + '.' + file_fmt)
+        if file_fmt == 'npz':
+            np.savez_compressed(pc_path, points=self.points, fmt=number_fmt)
+        elif file_fmt == 'txt':
+            np.savetxt(pc_path, self.points, fmt=number_fmt)
+        elif file_fmt == 'gz':
+            import gzip
+            f = gzip.GzipFile(f"{pc_path}", "w")
+            #np.save(file=f, arr=self.points)
+            np.savetxt(f, self.points, fmt=number_fmt)
+            f.close()
+        elif file_fmt == 'xz':
+            import lzma
+            f = lzma.open(f"{pc_path}", 'wb')
+            #np.save(file=f, arr=self.points)
+            np.savetxt(f, self.points, fmt=number_fmt)
+            f.close()
         
-        sym_path = os.path.join(output_path, prefix + '_sym.txt')
+        sym_path = os.path.join(output_path, prefix + 'sym.txt')
+        nfmt = number_fmt.replace('%','')
 
         with open(sym_path, 'wt') as f:
             f.write(str(len(self.symmetry_list))+'\n')
@@ -80,13 +96,13 @@ class BenchmarkShape:
             for sym in self.symmetry_list:
                 if isinstance(sym, SymmetryPlane):
                     f.write("plane ")
-                    f.write(" ".join([str(x) for x in list(sym.point)]) + ' ')
-                    f.write(" ".join([str(x) for x in list(sym.normal)]) + '\n')
+                    f.write(" ".join([str(f'{x:{nfmt}}') for x in list(sym.normal)]) + ' ')
+                    f.write(" ".join([str(f'{x:{nfmt}}') for x in list(sym.point)]) + '\n')
                 elif isinstance(sym, SymmetryAxis):
                     f.write("axis ")
-                    f.write(" ".join([str(x) for x in list(sym.point)]) + ' ')
-                    f.write(" ".join([str(x) for x in list(sym.normal)]) + ' ')
-                    f.write(str(sym.angle) + '\n')
+                    f.write(" ".join([str(f'{x:{nfmt}}') for x in list(sym.normal)]) + ' ')
+                    f.write(" ".join([str(f'{x:{nfmt}}') for x in list(sym.point)]) + ' ')
+                    f.write(str(f'{sym.angle:{nfmt}}') + '\n')
 
                 #f.write(" ".join([str(x) for x in list(sym.normal)]) + ' ')
                 #f.write(" ".join([str(x) for x in list(sym.point)]) + '\n')
@@ -108,7 +124,7 @@ def extrude_curve(X, Y, conic, rescale_z = True, minscale=0.5, maxscale=4.0):
     factor = (maxscale-minscale)*np.random.random() + minscale
     
     Z = factor*scale - factor/2
-    print(f'Max Z: {np.max(Z)}')
+    #print(f'Max Z: {np.max(Z)}')
     
     if conic:
         points = np.concatenate(((scale*X).reshape(size, 1),(scale*Y).reshape(size,1), Z.reshape(size,1)), axis=1)
@@ -210,7 +226,7 @@ def revolution_surface(N = 80):
 #The following methods generate the shapes of our benchmark
 def cylinder(R = 1.0, N = 80, conic=False):
     u = 2*np.pi*np.random.random(N**2) - np.pi
-    print(f'R: {R}')
+    #print(f'R: {R}')
 
     X = R*np.cos(u)
     Y = R*np.sin(u)
