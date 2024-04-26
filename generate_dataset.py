@@ -11,7 +11,18 @@ from transformations import *
 
 from functools import partial
 
-def generate_and_save_shape(opt, shapes, ind_tr, i, type_shape, max_symmetries, debug=False):
+def split_dataset(ind_tr, split_perc, debug=False):
+    # To split the dataset, we just take ind_tr, the current transform partition of the randomly permuted indices, and we split it
+    train_perc, val_perc, test_perc = split_perc
+    train_indices, val_indices, test_indices = np.split(ind_tr, [int(round(len(ind_tr)*train_perc)), int(round(len(ind_tr)*(train_perc+val_perc)))])
+    if debug:
+        print(f'{train_indices = } - {len(train_indices) = }')
+        print(f'{val_indices = }   - {len(val_indices) = }')
+        print(f'{test_indices = }  - {len(test_indices) = }')
+    split_indices = (train_indices, val_indices, test_indices)
+    return split_indices
+
+def generate_and_save_shape(opt, shapes, ind_tr, i, type_shape, max_symmetries, split_indices, debug=False):
     shape = np.random.choice(shapes)
 
     if debug:
@@ -20,12 +31,22 @@ def generate_and_save_shape(opt, shapes, ind_tr, i, type_shape, max_symmetries, 
 
     shape1, shape = generate_shape(opt, shape, ind_tr, i, type_shape)
 
-    out_path = Path(opt.output_path)
-    out_path.mkdir(exist_ok=True)
-    cls_path = out_path # / shape
-    cls_path.mkdir(exist_ok=True)
+    base_path = Path(opt.output_path)
+    base_path.mkdir(exist_ok=True)
 
-    shape1.save_benchmark_shape(cls_path, str(ind_tr[i]).zfill(6) + '-' + shape + '-' + tr + '-', file_fmt=opt.output_fmt, number_fmt='%.5f')
+    train_indices, val_indices, test_indices = split_indices
+
+    if ind_tr[i] in train_indices:
+        split_str = 'train'
+    elif ind_tr[i] in val_indices:
+        split_str = 'valid'
+    else:
+        split_str = 'test'
+
+    fn_out_path = base_path / split_str / shape
+    fn_out_path.mkdir(exist_ok=True, parents=True)
+
+    shape1.save_benchmark_shape(fn_out_path, str(ind_tr[i]).zfill(6) + '-' + shape + '-' + tr + '-', file_fmt=opt.output_fmt, number_fmt='%.5f')
     
     if len(shape1.symmetry_list) > max_symmetries:
         max_symmetries = len(shape1.symmetry_list)
@@ -141,14 +162,33 @@ if __name__=='__main__':
     parser.add_argument('--partiality_rate',type=float, default=0.0 , help='Ratio of partiality to apply')
     parser.add_argument('--generate_gt_dir', action='store_true', default=False, help='generate separate _gt directory with ground truth information')
     parser.add_argument('--parallel', type=str, default='none', help='Parallelization mechanism for the shape generation loop. Possible values: [none, multiprocessing, multithreading]')
+    parser.add_argument('--split', type=str, default='70/20/10', help='Split percentages (training/validation/testing) for this dataset')
     parser.add_argument('--debug', action='store_true', default=False, help='Print debug messages')
 
     opt = parser.parse_args()
 
+    np.random.seed(opt.seed) #Initialize the random seed
+
+
     if opt.output_fmt not in ['txt', 'npz', 'gz', 'xz']:
         raise Exception("Invalid output format. Valid formats: txt (uncompressed), npz, gz, xz (best)")
 
-    np.random.seed(opt.seed) #Initialize the random seed
+    if opt.parallel == 'none':
+        print(f'Running in single thread mode...')
+    elif opt.parallel == 'multithreading':
+        print(f'Running in multithreading mode...')
+        from concurrent import futures
+    elif opt.parallel == 'multiprocessing':
+        print(f'Running in multiprocessing mode...')
+        from concurrent import futures
+    else:
+        raise Exception("Invalid parallelization mechanism. Possible values: [none, multiprocessing, multithreading]")
+
+
+
+    split_perc = [float(x)/100 for x in opt.split.split('/')]
+    if opt.debug:
+        print(f'{split_perc = }')
 
     #List of transformations
     transformations = ['clean','uniform','gaussian', 'undersampling', 'undersampling+uniform','undersampling+gaussian']
@@ -173,18 +213,20 @@ if __name__=='__main__':
 
     #In order to generate random indices for each transformation, we generate a random permutation of the indices
     indices = np.random.permutation(N*len(transformations))
-    #print(f'{indices = }')
-    #sys.exit(0)
 
     #For each transformation
     for idxtr, tr in enumerate(tqdm(transformations)):
         #Take the indices for the current transformation
         ind_tr = indices[idxtr*N:(idxtr+1)*N]
+        if opt.debug:
+            print(f'{ind_tr = } - {len(ind_tr) = }')
+
+        split_indices = split_dataset(ind_tr, split_perc, debug=opt.debug)
 
         if opt.parallel == 'none':
             print(f'Running in single thread mode...')
             for i in tqdm(range(N), leave=False):
-                result = generate_and_save_shape(opt, shapes, ind_tr, i, type_shape, max_symmetries, debug=opt.debug)
+                result = generate_and_save_shape(opt, shapes, ind_tr, i, type_shape, max_symmetries, split_indices, debug=opt.debug)
                 if opt.debug:
                     print(f'{result = }')
                 _, _, max_symmetries = result
