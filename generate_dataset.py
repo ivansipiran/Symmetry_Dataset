@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import numpy as np
+import sys
 import os
 import argparse
 
@@ -10,12 +11,12 @@ from transformations import *
 
 from functools import partial
 
-#def generate_and_save_shape(opt, ind_tr, i, shapes, type_shape, max_symmetries):
-def generate_and_save_shape(opt, shapes, ind_tr, i, type_shape, max_symmetries):
+def generate_and_save_shape(opt, shapes, ind_tr, i, type_shape, max_symmetries, debug=False):
     shape = np.random.choice(shapes)
 
-    pid = os.getpid()
-    print(f'Spawning PID: {pid} for shape {ind_tr[i]} - idx {i} and type: {shape}')
+    if debug:
+        pid = os.getpid()
+        print(f'Spawning PID: {pid} for shape {ind_tr[i]} - idx {i} and type: {shape}')
 
     shape1, shape = generate_shape(opt, shape, ind_tr, i, type_shape)
 
@@ -29,7 +30,7 @@ def generate_and_save_shape(opt, shapes, ind_tr, i, type_shape, max_symmetries):
     if len(shape1.symmetry_list) > max_symmetries:
         max_symmetries = len(shape1.symmetry_list)
 
-    return shape1, shape
+    return shape1, shape, max_symmetries
 
 
 def generate_shape(opt, shape, ind_tr, i, type_shape):
@@ -140,6 +141,7 @@ if __name__=='__main__':
     parser.add_argument('--partiality_rate',type=float, default=0.0 , help='Ratio of partiality to apply')
     parser.add_argument('--generate_gt_dir', action='store_true', default=False, help='generate separate _gt directory with ground truth information')
     parser.add_argument('--parallel', type=str, default='none', help='Parallelization mechanism for the shape generation loop. Possible values: [none, multiprocessing, multithreading]')
+    parser.add_argument('--debug', action='store_true', default=False, help='Print debug messages')
 
     opt = parser.parse_args()
 
@@ -172,60 +174,40 @@ if __name__=='__main__':
     #In order to generate random indices for each transformation, we generate a random permutation of the indices
     indices = np.random.permutation(N*len(transformations))
     #print(f'{indices = }')
-
-    '''
-    from concurrent import futures
-    
-    total_error = 0
-    
-    with futures.ProcessPoolExecutor() as pool:
-        for error in pool.map(some_function_call, parameters1, parameters2):
-            total_error += error
-    '''
-
-    parallel = True
+    #sys.exit(0)
 
     #For each transformation
     for idxtr, tr in enumerate(tqdm(transformations)):
         #Take the indices for the current transformation
         ind_tr = indices[idxtr*N:(idxtr+1)*N]
-        '''
-        for i in tqdm(range(N), leave=False):
-            shape1, shape = generate_shape(opt, shapes, ind_tr, i, type_shape)
 
-            out_path = Path(opt.output_path)
-            out_path.mkdir(exist_ok=True)
-            cls_path = out_path # / shape
-            cls_path.mkdir(exist_ok=True)
-
-            shape1.save_benchmark_shape(cls_path, str(ind_tr[i]).zfill(6) + '-' + shape + '-' + tr + '-', file_fmt=opt.output_fmt, number_fmt='%.5f')
-            
-            if len(shape1.symmetry_list) > max_symmetries:
-                max_symmetries = len(shape1.symmetry_list)
-        '''
-
-        if not parallel:
+        if opt.parallel == 'none':
+            print(f'Running in single thread mode...')
             for i in tqdm(range(N), leave=False):
-                result = generate_and_save_shape(opt, shapes, ind_tr, i, type_shape, max_symmetries)
-                print(f'{result = }')
-        else:
+                result = generate_and_save_shape(opt, shapes, ind_tr, i, type_shape, max_symmetries, debug=opt.debug)
+                if opt.debug:
+                    print(f'{result = }')
+                _, _, max_symmetries = result
+        elif opt.parallel == 'multithreading':
+            print(f'Running in multithreading mode...')
             from concurrent import futures
-    
-            #with futures.ProcessPoolExecutor(max_workers=os.cpu_count()*4) as pool:
-            with futures.ThreadPoolExecutor (max_workers=os.cpu_count()*4) as pool:
+            with futures.ThreadPoolExecutor (max_workers=os.cpu_count()*8) as pool:
                 for i in tqdm(range(N), leave=False):
-                    future = pool.submit(generate_and_save_shape, opt, shapes, ind_tr, i, type_shape, max_symmetries)
+                    future = pool.submit(generate_and_save_shape, opt, shapes, ind_tr, i, type_shape, max_symmetries, debug=opt.debug)
                     result = future.result()
-                    print(f'{result = }')
-
-                '''
-                func = partial(generate_and_save_shape, opt, ind_tr, i)
-                #results = pool.map(generate_and_save_shape, opt, shapes, ind_tr, i, type_shape, max_symmetries)
-                results = pool.map(func, shapes, type_shape, max_symmetries)
-                for result in results:
-                    print(f'{result = }')
-                    total_error += result
-                '''
+                    if opt.debug:
+                        print(f'{result = }')
+                    _, _, max_symmetries = result
+        elif opt.parallel == 'multiprocessing':
+            print(f'Running in multiprocessing mode...')
+            from concurrent import futures
+            with futures.ProcessPoolExecutor(max_workers=os.cpu_count()*8) as pool:
+                for i in tqdm(range(N), leave=False):
+                    future = pool.submit(generate_and_save_shape, opt, shapes, ind_tr, i, type_shape, max_symmetries, debug=opt.debug)
+                    result = future.result()
+                    if opt.debug:
+                        print(f'{result = }')
+                    _, _, max_symmetries = result
    
         if opt.generate_gt_dir:
             #Save the groundtruth for transformations    
