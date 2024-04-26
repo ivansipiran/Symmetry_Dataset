@@ -224,28 +224,23 @@ if __name__=='__main__':
         split_indices = split_dataset(ind_tr, split_perc, debug=opt.debug)
 
         if opt.parallel == 'none':
-            print(f'Running in single thread mode...')
             for i in tqdm(range(N), leave=False):
                 result = generate_and_save_shape(opt, shapes, ind_tr, i, type_shape, max_symmetries, split_indices, debug=opt.debug)
                 if opt.debug:
                     print(f'{result = }')
                 _, _, max_symmetries = result
         elif opt.parallel == 'multithreading':
-            print(f'Running in multithreading mode...')
-            from concurrent import futures
             with futures.ThreadPoolExecutor (max_workers=os.cpu_count()*8) as pool:
                 for i in tqdm(range(N), leave=False):
-                    future = pool.submit(generate_and_save_shape, opt, shapes, ind_tr, i, type_shape, max_symmetries, debug=opt.debug)
+                    future = pool.submit(generate_and_save_shape, opt, shapes, ind_tr, i, type_shape, max_symmetries, split_indices, debug=opt.debug)
                     result = future.result()
                     if opt.debug:
                         print(f'{result = }')
                     _, _, max_symmetries = result
         elif opt.parallel == 'multiprocessing':
-            print(f'Running in multiprocessing mode...')
-            from concurrent import futures
             with futures.ProcessPoolExecutor(max_workers=os.cpu_count()*8) as pool:
                 for i in tqdm(range(N), leave=False):
-                    future = pool.submit(generate_and_save_shape, opt, shapes, ind_tr, i, type_shape, max_symmetries, debug=opt.debug)
+                    future = pool.submit(generate_and_save_shape, opt, shapes, ind_tr, i, type_shape, max_symmetries, split_indices, debug=opt.debug)
                     result = future.result()
                     if opt.debug:
                         print(f'{result = }')
