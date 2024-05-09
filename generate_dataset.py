@@ -26,8 +26,8 @@ if __name__=='__main__':
     #transformations = ['clean']
 
     #List of shapes
-    shapes = ['citrus','m_convexities', 'geometric_petal', 'lemniscate', 'egg_keplero', 'mouth_curve', 'astroid','revolution','square','cylinder']
-    #shapes = ['revolution']
+    #shapes = ['citrus','m_convexities', 'geometric_petal', 'lemniscate', 'egg_keplero', 'mouth_curve', 'astroid','revolution','square','cylinder']
+    shapes = ['revolution']
     #shapes = ['square','cylinder']
     
     #Dictionary to store the indices of each type of shape
