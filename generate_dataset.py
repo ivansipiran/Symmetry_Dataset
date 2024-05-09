@@ -156,7 +156,7 @@ if __name__=='__main__':
     parser.add_argument('--output_fmt',  type=str, default='xz', help='The format in which the shapes will be saved. Valid formats: txt (uncompressed), npz, gz, xz (best)')
     parser.add_argument('--N', type=int, default=100, help='Number of shapes in the dataset')
     parser.add_argument('--seed', type=int, default=13, help='Random seed for the generation')
-    parser.add_argument('--conic_prob', type=float, default=0., help='Probability of occurrence of conic shapes')
+    parser.add_argument('--conic_prob', type=float, default=0.5, help='Probability of occurrence of conic shapes')
     parser.add_argument('--rotation_prob', type=float, default=0.8, help='Probability of occurrence of rotation')
     parser.add_argument('--translation_prob', type=float, default=0.8, help='Probability of occurrence of translation')
     parser.add_argument('--partiality_prob',type=float, default=0.0 , help='Probability of occurrence of partiality')
