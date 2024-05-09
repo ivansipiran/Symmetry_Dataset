@@ -123,6 +123,9 @@ def extrude_curve(X, Y, conic, rescale_z = True, minscale=0.5, maxscale=4.0):
 
     factor = (maxscale-minscale)*np.random.random() + minscale
     
+    #Hardcoded factor
+    #factor = 3.721247281765034
+    
     Z = factor*scale - factor/2
     #print(f'Max Z: {np.max(Z)}')
     
@@ -184,11 +187,16 @@ def revolution_surface(N = 80):
     R1 = np.array([[x2, y1, 0.0]]).T
     R2 = np.array([[x3, y2, 0.0]]).T 
     R3 = np.array([[0.0, 0.0, 0.0]]).T #Este no se mueve
-    
+
+    #Hardcoded for Neurips figure
+    R0 = np.array([[0.1, 1.0, 0.0]]).T #Coordenada Y no se mueve
+    R1 = np.array([[0.3, 0.5, 0.0]]).T
+    R2 = np.array([[0.8, 0.6, 0.0]]).T
+
     GMb = bezierMatrix(R0, R1, R2, R3)
     bezierCurve = evalCurve(GMb, N)
     L = [bezierCurve]
-    
+        
     angles = np.linspace(0.0, 2*np.pi, 100)
     #print(bezierCurve.shape)
 
@@ -224,12 +232,11 @@ def revolution_surface(N = 80):
 
 
 #The following methods generate the shapes of our benchmark
-def cylinder(R = 1.0, N = 80, conic=False):
+def cylinder(a = 1.0, b=1.0, N = 80, conic=False):
     u = 2*np.pi*np.random.random(N**2) - np.pi
-    #print(f'R: {R}')
-
-    X = R*np.cos(u)
-    Y = R*np.sin(u)
+    
+    X = a*np.cos(u)
+    Y = b*np.sin(u)
 
     points = extrude_curve(X, Y, conic, rescale_z=False, minscale=0.5, maxscale=25.0)
 
@@ -243,7 +250,7 @@ def cylinder(R = 1.0, N = 80, conic=False):
 
     return shape
 
-def square(R=1.0, N=80, conic=False):
+def square(a=1.0, b=1.0, N=80, conic=False):
     u = 2*np.pi*np.random.random(N**2) - np.pi
     
 
@@ -253,8 +260,8 @@ def square(R=1.0, N=80, conic=False):
     C = np.vstack([X, Y])
     M = np.max(np.abs(C),axis=0)
 
-    X1 = X/M
-    Y1 = Y/M
+    X1 = a*X/M
+    Y1 = b*Y/M
 
     points = extrude_curve(X1, Y1, conic, rescale_z=False, minscale=0.5, maxscale=25.0)
 
@@ -295,6 +302,29 @@ def citrus(a=1, b=1, N=80, conic = False):
         shape.add_symmetry(SymmetryAxis(point=np.array([0.0,0.0,0.0]), normal=np.array([0.0,1.0,0.0]), angle=np.pi))
     
     return shape
+
+#Test function only to generate a bad extrusion (figure paper Neurips)
+def m_convexities_bad(a=0.1, b=0.4, num = 4, N=80, conic=False):
+    u = 2*np.pi*np.random.random(N**2) - np.pi
+    
+    X = (a*np.cos(u))/(1+b*np.cos(num*u))
+    Y = (a*np.sin(u))/(1+b*np.cos(num*u))
+
+    factor = 3.721247281765034
+    L = []
+    for i in range(101):
+        Z = np.ones(N**2)*((i/100)*factor - factor/2)
+        points = np.concatenate((X.reshape(N**2, 1),Y.reshape(N**2,1), Z.reshape(N**2,1)), axis=1)
+        L.append(points)
+    
+    points = np.vstack(L)
+
+    shape = BenchmarkShape(points,[])
+    shape.add_symmetry(SymmetryAxis(point=np.array([0.0,0.0,0.0]), normal=np.array([0.0,0.0,1.0]), angle=(2*np.pi)/num))
+
+    return shape
+
+
 
 def m_convexities(a=0.1, b=0.4, num = 4, N=80, conic=False):
 

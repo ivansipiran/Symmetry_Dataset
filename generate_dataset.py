@@ -91,11 +91,12 @@ def generate_shape(opt, shape, ind_tr, i, type_shape):
         shape1 = revolution_surface(N = 120)
         type_shape['revolution'].append(ind_tr[i])
     elif shape=='cylinder':
-        R = 0.5 + 0.5*np.random.rand()
-        shape1 = cylinder(R=R, N = 120,conic=conic)
+        b = 0.5 + np.random.rand()
+        shape1 = cylinder(a=1.0, b=b, N = 120,conic=conic)
         type_shape['cylinder'].append(ind_tr[i])
     elif shape=='square':
-        shape1 = square(N = 120, conic=conic)
+        b = 0.5 + np.random.rand()
+        shape1 = square(a=1.0, b=b, N = 120, conic=conic)
         type_shape['square'].append(ind_tr[i])
     
     #Once the shape is generated, we apply the transformations
@@ -196,6 +197,7 @@ if __name__=='__main__':
 
     #List of shapes
     shapes = ['citrus','m_convexities', 'geometric_petal', 'lemniscate', 'egg_keplero', 'mouth_curve', 'astroid','revolution','square','cylinder']
+    #shapes = ['m_convexities']
     #shapes = ['revolution']
     #shapes = ['square','cylinder']
     

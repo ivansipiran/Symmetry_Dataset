@@ -4,24 +4,37 @@ import os
 import polyscope as ps
 import numpy as np
 from symmetries import *
+import lzma
 
 parser = argparse.ArgumentParser()
-parser.add_argument('--path', type=str, default='', help='Path of dataset')
-parser.add_argument('--id', type=int, default=1, help='Number of shape to plot')
+#parser.add_argument('--path', type=str, default='', help='Path of dataset')
+parser.add_argument('--file', type=str, default=1, help='Number of shape to plot')
 #Add boolean argument
 parser.add_argument("--no_sym", action='store_true', help='Use this option if you only want to plot the shape without symmetries')
 
 
 opt = parser.parse_args()
 
+sym = opt.file.split('.')[0] + '-sym.txt'
+
+print(opt.file)
+print(sym)
+
 #Read points
-points = np.load(os.path.join(opt.path, 'points'+str(opt.id)+'.npz'))['points']
+#points = np.load(os.path.join(opt.path, 'points'+str(opt.id)+'.npz'))['points']
+#with lzma.open(os.path.join(opt.path, opt.file), 'rb') as fhandle:
+#    points = np.loadtxt(fhandle)
+with lzma.open(opt.file, 'rb') as fhandle:
+    points = np.loadtxt(fhandle)
+
+
 print(points.shape)
 
 if not opt.no_sym:
     symmetry_list = []
     #Read symmetries
-    with open(os.path.join(opt.path, 'points'+str(opt.id)+'_sym.txt')) as f:
+    #with open(os.path.join(opt.path, sym)) as f:
+    with open(sym) as f:
         num_symmetries = int(f.readline().strip())
         print(num_symmetries)
     
@@ -30,11 +43,11 @@ if not opt.no_sym:
             if L[0]=="plane":
                 L = L[1:]
                 L = [float(x) for x in L]
-                symmetry_list.append(SymmetryPlane(point=np.array(L[0:3]), normal=np.array(L[3:6])))
+                symmetry_list.append(SymmetryPlane(point=np.array(L[3:6]), normal=np.array(L[0:3])))
             elif L[0]=="axis":
                 L = L[1:]
                 L = [float(x) for x in L]
-                symmetry_list.append(SymmetryAxis(point=np.array(L[0:3]), normal=np.array(L[3:6]), angle=float(L[6])))
+                symmetry_list.append(SymmetryAxis(point=np.array(L[3:6]), normal=np.array(L[0:3]), angle=float(L[6])))
             
 
 
