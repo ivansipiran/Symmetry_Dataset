@@ -50,10 +50,15 @@ def translate(tx, ty, tz):
         [0,0,1,tz],
         [0,0,0,1]], dtype = np.float32)
 
-def random_rotation_matrix():
-    angx = np.random.randint(-180,180)
-    angy = np.random.randint(-180,180)
-    angz = np.random.randint(-180,180)
+def random_rotation_matrix(rotate_x=True, rotate_y=True, rotate_z=True):
+    angx = angy = angz = 0
+
+    if rotate_x:
+        angx = np.random.randint(-180,180)
+    if rotate_y:
+        angy = np.random.randint(-180,180)
+    if rotate_z:
+        angz = np.random.randint(-180,180)
 
     rx = rotationX(np.radians(angx))
     ry = rotationY(np.radians(angy))

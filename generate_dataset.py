@@ -123,7 +123,8 @@ def generate_shape(opt, shape, ind_tr, i, type_shape):
     
     #Apply rigid transformation a 80% of the cases
     if np.random.rand() <= opt.rotation_prob:
-        R = random_rotation_matrix()
+        #R = random_rotation_matrix()
+        R = random_rotation_matrix(rotate_x=opt.rotate_x, rotate_y=opt.rotate_y, rotate_z=opt.rotate_z)
         shape1.apply_rotation(R)
         
     if np.random.rand() <= opt.translation_prob:
@@ -165,6 +166,9 @@ if __name__=='__main__':
     parser.add_argument('--parallel', type=str, default='none', help='Parallelization mechanism for the shape generation loop. Possible values: [none, multiprocessing, multithreading]')
     parser.add_argument('--split', type=str, default='70/20/10', help='Split percentages (training/validation/testing) for this dataset')
     parser.add_argument('--debug', action='store_true', default=False, help='Print debug messages')
+    parser.add_argument('--rotate_x', action='store_true', default=False, help='generate rotations on the x-axis with a probability of "rotation_prob"')
+    parser.add_argument('--rotate_y', action='store_true', default=False, help='generate rotations on the y-axis with a probability of "rotation_prob"')
+    parser.add_argument('--rotate_z', action='store_true', default=False, help='generate rotations on the z-axis with a probability of "rotation_prob"')
 
     opt = parser.parse_args()
 
