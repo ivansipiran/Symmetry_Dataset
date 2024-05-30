@@ -200,8 +200,8 @@ if __name__=='__main__':
     #transformations = ['clean']
 
     #List of shapes
-    shapes = ['citrus', 'm_convexities', 'geometric_petal', 'lemniscate', 'egg_keplero', 'mouth_curve', 'astroid', 'square', 'cylinder']
-    #shapes = ['citrus','m_convexities', 'geometric_petal', 'lemniscate', 'egg_keplero', 'mouth_curve', 'astroid','revolution','square','cylinder']
+    #shapes = ['citrus', 'm_convexities', 'geometric_petal', 'lemniscate', 'egg_keplero', 'mouth_curve', 'astroid', 'square', 'cylinder']
+    shapes = ['citrus', 'm_convexities', 'geometric_petal', 'lemniscate', 'egg_keplero', 'mouth_curve', 'astroid', 'square', 'cylinder', 'revolution']
     #shapes = ['m_convexities']
     #shapes = ['revolution']
     #shapes = ['square','cylinder']
